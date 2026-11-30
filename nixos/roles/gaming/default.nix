@@ -78,6 +78,9 @@ in
     };
 
     # Xbox controller
-    hardware.xpadneo.enable = true;
+    hardware = {
+      xpadneo.enable = true;
+      xone.enable = true;
+    };
   };
 }
