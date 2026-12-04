@@ -1,11 +1,11 @@
 { config, lib, ... }:
 
-with lib;
-
 let
 
   cfg = config.custom.roles.containers;
   baseCfg = config.custom.base;
+
+  inherit (lib) genAttrs mkEnableOption mkIf;
 
 in
 
