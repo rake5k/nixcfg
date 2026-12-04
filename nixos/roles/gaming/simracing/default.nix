@@ -8,9 +8,11 @@
 let
 
   cfg = config.custom.roles.gaming.simracing;
+  baseCfg = config.custom.base;
 
   inherit (lib)
     fromHexString
+    genAttrs
     getExe
     mkEnableOption
     mkIf
@@ -98,10 +100,13 @@ in
   };
 
   config = mkIf cfg.enable {
-    boot = {
-      extraModulePackages = [ fanatecff ];
-      kernelModules = [ "hid-fanatec" ];
+    users = {
+      groups.games = { };
+      users = genAttrs baseCfg.users (_: {
+        extraGroups = [ "games" ];
+      });
     };
+    boot.extraModulePackages = [ fanatecff ];
 
     services.udev = {
       packages = [ fanatecff ];
