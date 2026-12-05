@@ -65,7 +65,7 @@ in
       localsend.enable = true;
 
       # Use the standard openssh agent for SSH instead of gcr-ssh-agent. The
-      # gcr-4 agent (shipped with gnome-keyring on 26.05) auto-loads passphrase
+      # gcr agent gnome-keyring bundles auto-loads passphrase
       # protected keys via ssh-add at login, but its prompter does not display
       # under the niri/Wayland session, so signing hangs and every ssh
       # connection blocks. gnome-keyring still handles passwords/secrets.
@@ -84,7 +84,8 @@ in
         displayManager.lightdm = {
           background = pkgs.nixos-artwork.wallpapers.binary-blue.gnomeFilePath;
           greeters.slick.enable = true;
-          # 26.05 hardcodes `minimum-vt = 1` and removed `services.xserver.tty`,
+          # lightdm's unit hardcodes `minimum-vt = 1` and `services.xserver.tty`
+          # is a removed option,
           # so restarting lightdm mid-session parks the greeter on a VT inside
           # logind's autovt range (tty1-tty6). The session then shares its VT
           # with a getty, which keeps yanking the console back into text mode

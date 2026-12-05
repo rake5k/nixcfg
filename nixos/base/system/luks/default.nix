@@ -88,8 +88,6 @@ in
       };
 
       systemd = {
-        enable = true;
-
         # NetworkManager pins networking.useDHCP to false, so nixpkgs derives no
         # DHCP network for the initrd: sshd starts but the link never gets an
         # address. Sorts before the generated 40-<interface>.network, which

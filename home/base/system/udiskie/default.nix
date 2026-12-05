@@ -1,5 +1,5 @@
 { pkgs, ... }:
 
 {
-  services.udiskie.enable = pkgs.stdenv.isLinux;
+  services.udiskie.enable = pkgs.stdenv.hostPlatform.isLinux;
 }

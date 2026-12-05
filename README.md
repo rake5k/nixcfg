@@ -113,7 +113,7 @@ this flake to the inputs and define your hosts and users in the `flake.nix`:
   description = "Custom config flake";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-22.05";
+    nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
     nixcfg.url = "github:rake5k/nixcfg";
   };
 
@@ -296,7 +296,7 @@ NixOS collects the store daily (`nix.gc`). Home Manager configs expire generatio
 [nix-on-droid]: https://nix-community.github.io/nix-on-droid
 [nixos]: https://nixos.org/
 [nixos-anywhere]: https://github.com/nix-community/nixos-anywhere
-[nixos-badge]: https://img.shields.io/badge/NixOS-26.05-blue.svg?logo=NixOS&logoColor=white
+[nixos-badge]: https://img.shields.io/badge/NixOS-26.11-blue.svg?logo=NixOS&logoColor=white
 [nixfmt]: https://github.com/NixOS/nixfmt
 [shellcheck]: https://github.com/koalaman/shellcheck
 [statix]: https://github.com/NerdyPepper/statix

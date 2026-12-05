@@ -1,8 +1,14 @@
-{ lib, config, ... }:
+{
+  lib,
+  pkgs,
+  config,
+  ...
+}:
 
 let
 
   cfg = config.custom.roles.syncthing;
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
 
 in
 
@@ -33,14 +39,15 @@ in
         };
       };
 
-      tray = {
+      # syncthingtray is only available on Linux platforms
+      tray = lib.mkIf isLinux {
         enable = true;
         command = "syncthingtray --wait";
       };
     };
 
     # Syncthingtray service requires tray.target
-    systemd.user.targets.tray = {
+    systemd.user.targets.tray = lib.mkIf isLinux {
       Unit = {
         Description = "Home Manager System Tray";
         Requires = [ "graphical-session-pre.target" ];

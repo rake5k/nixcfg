@@ -88,7 +88,6 @@ in
     # So if it doesn't run, the btrfs system effectively acts like a normal system
     # Taken from https://github.com/NotAShelf/nyx/blob/2a8273ed3f11a4b4ca027a68405d9eb35eba567b/modules/core/common/system/impermanence/default.nix
     boot.initrd.systemd = {
-      enable = true;
       services.rollback = {
         description = "Rollback BTRFS root subvolume to a pristine state";
         wantedBy = [ "initrd.target" ];

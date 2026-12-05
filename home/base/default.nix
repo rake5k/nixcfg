@@ -18,7 +18,9 @@
 
   news.display = "silent";
 
-  # Adopt the 26.05 default for the GTK 4 theme (previously `config.gtk.theme`).
+  # Home Manager gates the GTK 4 theme default on `home.stateVersion`: the
+  # legacy `config.gtk.theme` below 26.05, `null` from 26.05 on. Pin `null`
+  # so it holds regardless of a profile's stateVersion.
   # stylix enables `gtk` for every profile, so set it here rather than in the
   # GTK role; `mkDefault` keeps per-profile overrides working.
   gtk.gtk4.theme = lib.mkDefault null;

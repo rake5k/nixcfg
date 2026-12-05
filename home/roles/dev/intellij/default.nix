@@ -10,6 +10,7 @@ with lib;
 let
 
   cfg = config.custom.roles.dev.intellij;
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
 
 in
 
@@ -43,7 +44,8 @@ in
           nil
           nixfmt
         ]
-        ++ (optionals cfg.install [ jetbrains.idea-oss ]);
+        # idea-oss pulls jetbrains-jdk, which is only built for Linux platforms
+        ++ (optionals (cfg.install && isLinux) [ jetbrains.idea-oss ]);
     };
   };
 }

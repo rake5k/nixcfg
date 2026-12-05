@@ -21,7 +21,8 @@ in
   };
 
   config = mkIf cfg.enable {
-    home.packages = [ pkgs.gcr ];
+    # `pkgs.gcr` is gone in 26.11; the ABI gnome-keyring still builds against
+    home.packages = [ pkgs.gcr_3 ];
     programs.gpg.enable = true;
     services.gpg-agent = {
       enable = true;
