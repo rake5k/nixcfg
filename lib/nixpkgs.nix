@@ -18,7 +18,6 @@ let
       "electron-45.4.1"
       "immich-3.4.2"
       "intellij-idea-oss-2025.3.4"
-      "openclaw-2026.10.5"
     ];
   };
 
