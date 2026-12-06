@@ -51,7 +51,7 @@ in
       initLua = # lua
         ''
           require("full-border"):setup {
-            type = ui.Border.ROUNDED,
+            set = "rounded",
           }
 
           -- Show username and hostname in header
