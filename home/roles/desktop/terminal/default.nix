@@ -71,6 +71,9 @@ in
         cursor_trail = 1;
         cursor_trail_decay = "0.1 0.2";
         enable_audio_bell = false;
+        # Wayland: drop the title bar and borders around kitty windows. On WMs with
+        # server-side decorations (niri, river) this switches kitty to client-side mode.
+        hide_window_decorations = "yes";
         open_url_with = "default";
         scrollback_fill_enlarged_window = true;
         scrollback_lines = 10000;
