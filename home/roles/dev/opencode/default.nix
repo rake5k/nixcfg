@@ -11,6 +11,11 @@ let
 
   inherit (lib) mkEnableOption mkIf;
 
+  # stylix's opencode target writes `programs.opencode.tui.theme`, which
+  # OpenCode 2 ignores; the tui layer is dropped and the theme is picked via
+  # cli.json instead (stylix still defines the palette as `themes.stylix`).
+  stylixOpencode = config.stylix.targets.opencode.enable or false;
+
 in
 
 {
@@ -41,6 +46,13 @@ in
     programs.opencode = {
       enable = true;
       package = pkgs.unstable.opencode;
+
+      # With the target on, override what stylix wrote: OpenCode 2 reads cli.json
+      # only, and the theme name below selects the palette stylix defines.
+      cli = mkIf stylixOpencode {
+        theme.name = "stylix";
+      };
+      tui = mkIf stylixOpencode (lib.mkForce { });
 
       # Puts the `codegraph` MCP server command below on opencode's PATH.
       extraPackages = [ pkgs.unstable.codegraph ];
