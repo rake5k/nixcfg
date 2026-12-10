@@ -9,8 +9,7 @@ let
 
   cfg = config.custom.roles.dev.js;
 
-  inherit (lib) mkEnableOption mkIf optionals;
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (lib) mkEnableOption mkIf;
 
 in
 
@@ -30,9 +29,5 @@ in
         ];
       };
     };
-
-    home.packages = optionals isLinux [
-      pkgs.spidermonkey_128 # REPL
-    ];
   };
 }
