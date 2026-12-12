@@ -7,103 +7,20 @@
 
 let
   cfg = config.custom.roles.dev.claudecode;
+  claudeCfg = config.programs.claude-code;
 
-  inherit (config.lib.custom) genAttrs';
   inherit (pkgs.stdenv.hostPlatform) isLinux;
 
   claude-code = pkgs.unstable.claude-code;
   claude-agent-acp = pkgs.unstable.claude-agent-acp;
   claude-seccomp = pkgs.callPackage ../../../../pkgs/claude-seccomp { };
   ccstatusline = pkgs.callPackage ../../../../pkgs/ccstatusline { };
-
+  # The `codegraph prompt-hook` hook below and the `codegraph` command on PATH
+  # (see `home.packages`) come from this pin; the MCP server is declared once for
+  # both agents in `custom.roles.dev.agents`.
   codegraph = pkgs.unstable.codegraph;
 
   llmWiki = config.custom.programs.llm-wiki;
-
-  # Skills cherry-picked from the ponytail plugin (v5.3.3), without its hooks: the
-  # plugin is installed only at project/local scope, so a user-scope session has
-  # nothing else to fall back on. Only the two with dispatch counters at user
-  # scope, plus the mode skill; `ponytail-gain` and `ponytail-debt` were reached
-  # through the plugin's own namespaced copies, so seeding them would add entries
-  # to every session for skills that never run there.
-  ponytail = pkgs.fetchFromGitHub {
-    owner = "DietrichGebert";
-    repo = "ponytail";
-    rev = "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846";
-    hash = "sha256-PhPtZbeX2wBp19GtWRy+fV93+fFYZe5S487eXPDl/us=";
-  };
-  ponytailSkills = [
-    "ponytail"
-    "ponytail-audit"
-    "ponytail-review"
-  ];
-  ponytailFiles = lib.listToAttrs (
-    map (
-      name: lib.nameValuePair ".claude/skills/${name}" { source = "${ponytail}/skills/${name}"; }
-    ) ponytailSkills
-  );
-
-  # Skills from mattpocock/skills (plugin v1.3.1), seeded in place of the
-  # mattpocock-skills plugin, which settings_common.json disables. Values are the
-  # repo's group directories. The plugin's own `code-review` is left out: a bare
-  # skill of that name would collide with the skill claude-code bundles.
-  mattpocockSkills = pkgs.fetchFromGitHub {
-    owner = "mattpocock";
-    repo = "skills";
-    rev = "49dd158d1076134a641b33efb035946536778336";
-    hash = "sha256-NljCSZNI3sZ+vbCw7pRdrwR7try4BxOFp4gdjuWYtzs=";
-  };
-  mattpocockFiles =
-    lib.mapAttrs'
-      (
-        name: group:
-        lib.nameValuePair ".claude/skills/${name}" {
-          source = "${mattpocockSkills}/skills/${group}/${name}";
-        }
-      )
-      {
-        domain-modeling = "engineering";
-        grill-me = "productivity";
-        grill-with-docs = "engineering";
-        grilling = "productivity";
-        implement-spec = "engineering";
-        setup-matt-pocock-skills = "engineering";
-        to-spec = "engineering";
-        tdd = "engineering";
-      };
-
-  securityAudit = pkgs.fetchFromGitHub {
-    owner = "cloudflare";
-    repo = "security-audit-skill";
-    rev = "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8";
-    hash = "sha256-oVVACjotkHvllQGxEP8yWaEt4c3GxT0d909TUM5P3NM=";
-  };
-
-  # Honey (honey-for-devs v1.4.0), plugin and hooks both off: only
-  # `/honey-compress` stays, and it needs nothing from the plugin once
-  # `honeySkill` bakes the store paths for `bin/check.js` and node into its SKILL.md.
-  honey = pkgs.fetchFromGitHub {
-    owner = "Green-PT";
-    repo = "honey-for-devs";
-    rev = "cc82b7e7250a8295b4ba556e0aa291d78a9ed38a";
-    hash = "sha256-ZYPoMSOjwfYEWMbqHC7XFTDfNtuKQ+ABbQHz+qmuqMk=";
-  };
-  honeyNode = lib.getExe pkgs.nodejs;
-  # Skills calling the plugin's scripts get the plugin root and node as store paths.
-  honeySkill =
-    name:
-    pkgs.runCommand "honey-skill-${name}" { pluginRootVar = "\${CLAUDE_PLUGIN_ROOT}"; } ''
-      cp -r ${honey}/skills/${name} $out
-      chmod -R u+w $out
-      if grep -qF "$pluginRootVar" $out/SKILL.md; then
-        substituteInPlace $out/SKILL.md \
-          --replace-fail "$pluginRootVar" ${honey} \
-          --replace-fail '`node ' '`${honeyNode} '
-      fi
-    '';
-  honeyFiles = genAttrs' [ "honey-compress" ] (
-    name: lib.nameValuePair ".claude/skills/${name}" { source = honeySkill name; }
-  );
 
   # Packaged with jq, since a container sandbox lacks the Home Manager profile on PATH.
   simplifyNudge = pkgs.writeShellApplication {
@@ -115,22 +32,6 @@ let
     type = "command";
     command = "${lib.getExe simplifyNudge} ${mode}";
   };
-
-  # MCP servers passed via `claude --mcp-config`; settings.json has no
-  # mcpServers key. Without --strict-mcp-config this merges with the servers
-  # already configured in ~/.claude.json instead of replacing them.
-  mcpConfigFile = pkgs.writeText "claude-mcp-servers.json" (
-    builtins.toJSON {
-      mcpServers.codegraph = {
-        type = "stdio";
-        command = "${codegraph}/bin/codegraph";
-        args = [
-          "serve"
-          "--mcp"
-        ];
-      };
-    }
-  );
 
   # Merge two settings attrsets like `recursiveUpdate`, but concatenate lists
   # instead of letting the right-hand side replace them. This lets downstream
@@ -248,9 +149,9 @@ let
       };
     };
 
-  # Full, self-contained settings for one backend: common + backend env +
-  # extraSettings, generated as a store file passed to `claude --settings`.
-  settingsFileFor =
+  # Full, self-contained merged settings for one backend: common + backend env
+  # + extraSettings, with the container rewrite applied to a container backend.
+  mergedSettingsFor =
     backend:
     let
       backendSettings = mergeSettings commonSettings { env = backendEnv.${backend}; };
@@ -258,11 +159,19 @@ let
         cfg.extraBackendSettings.${backend} or { }
       );
     in
-    pkgs.writeText "claude-settings-${backend}.json" (
-      builtins.toJSON ((if inContainer backend then finalizeContainer else lib.id) unified)
-    );
+    (if inContainer backend then finalizeContainer else lib.id) unified;
+
+  # The default backend's settings become the Home Manager-managed settings.json
+  # (see `programs.claude-code` below); the other backends get them as a store
+  # file passed to `claude --settings`, which outranks that file.
+  settingsFileFor =
+    backend:
+    pkgs.writeText "claude-settings-${backend}.json" (builtins.toJSON (mergedSettingsFor backend));
 
   # `claude-<backend>` wrapper pinning the backend's settings and MCP servers.
+  # MCP servers no longer go through `--mcp-config`: `programs.claude-code.mcpServers`
+  # writes them to the managed `.mcp.json`. The default backend reads the managed
+  # settings.json and takes no `--settings`; every other backend pins its own file.
   wrapperFor =
     backend:
     pkgs.writeShellScriptBin "claude-${backend}" ''
@@ -283,9 +192,8 @@ let
         export GIT_CONFIG_GLOBAL="${config.xdg.configHome}/git/config"
       ''}
 
-      exec ${claude-code}/bin/claude \
-        --settings ${settingsFileFor backend} \
-        --mcp-config ${mcpConfigFile} \
+      exec ${claudeCfg.finalPackage}/bin/claude \
+        ${lib.optionalString (backend != cfg.defaultBackend) "--settings ${settingsFileFor backend} "} \
         "$@"
     '';
 
@@ -307,12 +215,13 @@ in
         "hyperion"
       ];
       description = ''
-        Backends to expose as `claude-<backend>` commands. Each generates a
-        self-contained settings file passed via `claude --settings`. `cloud`
-        uses the native Anthropic endpoint; `container` does too but with the
-        host-only settings stripped for a run inside a container sandbox; `local`
-        and `hyperion` point at ollama (see settings_local.json /
-        settings_hyperion.json); `strata` points at a Strata server on
+        Backends to expose as `claude-<backend>` commands. Each is a wrapper
+        around the managed `programs.claude-code` package. `cloud` uses the
+        native Anthropic endpoint and reads the Home Manager-managed
+        `settings.json`; `container` does too but passes a per-backend settings
+        file with the host-only settings stripped for a run inside a container
+        sandbox; `local` and `hyperion` point at ollama (see settings_local.json
+        / settings_hyperion.json); `strata` points at a Strata server on
         127.0.0.1:8080 with the timeouts of `local`.
       '';
     };
@@ -332,14 +241,16 @@ in
       default = "cloud";
       description = ''
         Backend the bare `claude` shell alias resolves to. Must be listed in
-        `backends`.
+        `backends`. Its settings become the managed `programs.claude-code`
+        `settings.json`; the other backends still pass a per-backend file via
+        `--settings`.
       '';
     };
     extraSettings = lib.mkOption {
       type = lib.types.attrs;
       default = { };
       description = ''
-        Additional settings merged into every backend's settings file on top of
+        Additional settings merged into every backend's settings on top of
         the common defaults. Lists are concatenated; all other keys follow
         `lib.recursiveUpdate` semantics (right-hand side wins).
       '';
@@ -373,6 +284,11 @@ in
       };
 
       roles = {
+        # Skills, the `/wiki` command, the codegraph MCP server and the shared
+        # instructions live in `custom.roles.dev.agents` (see
+        # `home/roles/dev/agents`), which wires them into both coding agents.
+        dev.agents.enable = lib.mkDefault true;
+
         dev.claudecode.wrapperPackages = lib.genAttrs cfg.backends wrapperFor;
 
         # Agent microVM workspaces hold git checkouts, recoverable from their remotes.
@@ -387,58 +303,50 @@ in
       }
     ];
 
+    # The backend-independent config (package, settings.json, seccomp) is handed
+    # to Home Manager's Claude Code module; `custom.roles.dev.agents` adds the
+    # instructions, skills, `/wiki` command and MCP servers it shares with opencode.
+    # `mutableSettings` merges these into a writable `settings.json` and
+    # preserves Claude Code's own edits. `configDir` follows Home Manager's default
+    # (`$XDG_CONFIG_HOME/claude` when `home.preferXdgDirectories`, else `~/.claude`);
+    # the seccomp files below key off it so they sit beside the rest of the config.
+    programs.claude-code = {
+      enable = true;
+      package = claude-code;
+      mutableSettings = true;
+
+      settings = mergedSettingsFor cfg.defaultBackend;
+    };
+
     home = {
       shellAliases.claude = "claude-${cfg.defaultBackend}";
 
       # Opts out of telemetry (codegraph and others) in shells; settings_common.json covers sessions.
       sessionVariables.DO_NOT_TRACK = "1";
 
-      packages =
-        with pkgs;
-        [
-          gh
-          unstable.ccusage
-        ]
-        ++ [
-          claude-code
-          claude-agent-acp
-          ccstatusline
-          codegraph
-        ]
-        ++ lib.attrValues cfg.wrapperPackages
-        # Only include seccomp on Linux - macOS uses native sandbox
-        ++ lib.optionals isLinux [
-          claude-seccomp # sandbox dependency
-        ];
+      packages = [
+        pkgs.gh
+        pkgs.unstable.ccusage
+        claude-agent-acp
+        ccstatusline
+        codegraph
+      ]
+      ++ lib.attrValues cfg.wrapperPackages
+      # Only include seccomp on Linux - macOS uses native sandbox
+      ++ lib.optionals isLinux [ claude-seccomp ];
 
       file = {
-        # The CodeGraph guidance is shared with opencode's AGENTS.md.
-        ".claude/CLAUDE.md".text = lib.concatStringsSep "\n" [
-          (builtins.readFile ./CLAUDE.md)
-          (builtins.readFile ../codegraph.md)
-        ];
-
         # ccstatusline layout (statusLine command set in commonSettings).
         # Leading git-root-dir widget shows the project name.
         ".config/ccstatusline/settings.json".source = ./ccstatusline.json;
-
-        # Slash commands
-        ".claude/commands/wiki.md".source = llmWiki.command;
-
-        # Skills directories
-        ".claude/skills/commit".source = ./skills/commit;
-        ".claude/skills/herdr".source = config.custom.programs.herdr.skill;
-        ".claude/skills/ollama".source = ./skills/ollama;
-        ".claude/skills/security-audit".source = "${securityAudit}/skills/security-audit";
-        ".claude/skills/updating-nixcfg".source = ./skills/updating-nixcfg;
       }
-      // ponytailFiles
-      // honeyFiles
-      // mattpocockFiles
       // lib.optionalAttrs isLinux {
-        # Seccomp sandbox filter for Claude Code native sandbox
-        ".claude/seccomp/apply-seccomp".source = "${claude-seccomp}/share/claude-seccomp/apply-seccomp";
-        ".claude/seccomp/unix-block.bpf".source = "${claude-seccomp}/share/claude-seccomp/unix-block.bpf";
+        # Seccomp sandbox filter for Claude Code native sandbox, keyed off the
+        # managed config directory so it follows `programs.claude-code.configDir`.
+        "${claudeCfg.configDir}/seccomp/apply-seccomp".source =
+          "${claude-seccomp}/share/claude-seccomp/apply-seccomp";
+        "${claudeCfg.configDir}/seccomp/unix-block.bpf".source =
+          "${claude-seccomp}/share/claude-seccomp/unix-block.bpf";
         # npm global fallback path (Claude Code UI check looks here before loading settings)
         ".npm/lib/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/x64/apply-seccomp".source =
           "${claude-seccomp}/share/claude-seccomp/apply-seccomp";

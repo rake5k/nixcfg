@@ -71,8 +71,9 @@ in
         readOnly = true;
         default = "${package}/share/skills/herdr/herdr";
         description = ''
-          The `herdr` agent skill shipped with the package, for the coding
-          agents to link into their skills directory.
+          The `herdr` agent skill shipped with the package. Linked automatically
+          into every enabled coding agent (see `programs` below); exposed here so
+          a consumer can reference the store path directly.
         '';
       };
     };
@@ -80,6 +81,16 @@ in
 
   config = mkIf cfg.enable {
     home.packages = [ package ];
+
+    # herdr ships an agent skill; link it into each coding agent that is enabled,
+    # so the agent roles carry no per-skill line of their own. Guarded on the
+    # agent being on: the option would otherwise be set on a config that has no
+    # such agent. `custom.roles.dev.{claudecode,opencode}` enable herdr, so
+    # enabling the role is enough to get the skill.
+    programs = {
+      claude-code.skills.herdr = mkIf (config.programs.claude-code.enable or false) cfg.skill;
+      opencode.skills.herdr = mkIf (config.programs.opencode.enable or false) cfg.skill;
+    };
 
     custom.programs.herdr.settings = {
       # herdr writes this on first run; preset since the file is read-only.

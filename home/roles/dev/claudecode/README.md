@@ -1,13 +1,17 @@
 # claudecode
 
-Home Manager role exposing `claude-<backend>` wrappers, shared settings, MCP servers, skills, slash
-commands, and the ccstatusline layout. See `default.nix` for options.
+Home Manager role for Claude Code: it configures the backend-independent setup through
+`programs.claude-code` (package, `settings.json`, seccomp) and adds the `claude-<backend>` wrappers,
+the hooks and the ccstatusline layout around it. The skills, the `/wiki` command, the MCP servers
+and the instructions are shared with opencode by `custom.roles.dev.agents`
+(`home/roles/dev/agents`), which both agent roles enable. See `default.nix` for options.
 
 ## Settings
 
 `settings_common.json` holds the settings shared by every backend. It is merged with the backend's
-`env` overrides and the consuming flake's `custom.roles.dev.claudecode.extraSettings`, then passed
-to `claude --settings`, which outranks `~/.claude/settings.json`.
+`env` overrides and the consuming flake's `custom.roles.dev.claudecode.extraSettings`. The default
+backend's merged result is `programs.claude-code.settings`; every other backend is passed to
+`claude --settings`, which outranks the managed file.
 
 Lists are concatenated across the common defaults and `extraSettings`, so a downstream flake adds
 permission rules, hook handlers and sandbox entries without redeclaring the shared ones; every other
@@ -42,9 +46,19 @@ Anthropic API reached from inside a container sandbox (`strata` through a host t
 `ANTHROPIC_BASE_URL` must then name an address the container reaches, set in
 `extraBackendSettings.<backend>`.
 
-`~/.claude/settings.json` is deliberately left unmanaged: Claude Code writes to it itself
-(`/config`, `/model`, plugin installs), so a read-only store symlink would break those. Keys set
-here shadow it; `hooks` entries merge across both, with identical handlers deduplicated.
+`settings.json` is managed by `programs.claude-code` with `mutableSettings = true`: Home Manager
+merges the declared settings into a writable `settings.json` during activation (the declared keys
+win, undeclared keys and Claude Code's own edits survive) instead of symlinking a read-only store
+file. So `/config`, `/model` and plugin installs persist; removing a declaration does not remove it
+from the file. The default backend reads this file directly, every other backend overrides it with
+`--settings`.
+
+All managed files — `settings.json`, `CLAUDE.md`, `commands/`, `skills/`, and the seccomp files —
+sit under `programs.claude-code.configDir`: `~/.claude` unless `home.preferXdgDirectories` is on
+(and `home.stateVersion >= 26.11`), where they move to `$XDG_CONFIG_HOME/claude` and Home Manager
+exports `CLAUDE_CONFIG_DIR`. Adopting XDG on an existing machine migrates the directory: move the
+old one or its data (the microVM seed included) is lost. `~/.claude.json` (MCP and plugin state) is
+separate and not moved.
 
 Plugins enabled via `enabledPlugins` need their marketplace declared in `extraKnownMarketplaces`
 unless it ships as a built-in (`claude-plugins-official`).
@@ -183,12 +197,12 @@ Anything absent from `enabledPlugins` falls back to the plugin's own default, so
 disabled by writing `false` here rather than by a `/plugin` toggle: that state lives in
 `~/.claude.json` and is lost when a config dir is recreated (the agent microVMs share one seeded by
 `hosts/altair/microvm` on the host). `mattpocock-skills@claude-plugins-official` is `false`: the
-role seeds its skills (`mattpocockFiles` in `default.nix`), so they work in every backend and config
-dir without a plugin install, and the plugin would list each one a second time. A plugin installed
-at `"scope":"project"` stays out of this file: a `false` entry here outranks the project's own
-settings and switches off an install that project made on purpose — `frontend-design`,
-`typescript-lsp` and `supabase` are project-scoped in `teamzmittag`. `honey@greenpt` is off on
-purpose: only `/honey-compress` stays, seeded from the store pin in `default.nix` with its
+skills are seeded by `custom.roles.dev.agents`, so they work in every backend and config dir without
+a plugin install, and the plugin would list each one a second time. A plugin installed at
+`"scope":"project"` stays out of this file: a `false` entry here outranks the project's own settings
+and switches off an install that project made on purpose — `frontend-design`, `typescript-lsp` and
+`supabase` are project-scoped in `teamzmittag`. `honey@greenpt` is off on purpose: only
+`/honey-compress` stays, seeded from the store pin in `home/roles/dev/agents/default.nix` with its
 `bin/check.js` and node paths baked in, and the marketplace copy is a release behind that pin.
 Honey's hooks go with it, including the `PostToolUse` `logcompress-hook.js` that rewrites Bash
 output; restoring it is one `PostToolUse` entry with matcher `Bash` on
@@ -199,24 +213,40 @@ output; restoring it is one `PostToolUse` entry with matcher `Bash` on
 it is per backend; plugin-shipped skills are not affected by it. Set it for one backend through
 `extraBackendSettings.<backend>.skillOverrides`.
 
+## Skills
+
+`custom.roles.dev.agents.skills` seeds the skill set into every enabled coding agent, so neither
+agent role lists a skill of its own; `home/roles/dev/agents/README.md` covers the set and where its
+pins come from. Add a host- or employer-specific skill from a downstream flake with
+`custom.roles.dev.agents.skills.<name> = ...` rather than by setting `programs.claude-code.skills`,
+which would drop the seeded set. `custom.programs.herdr` links herdr's own skill, and
+`skillOverrides` (see Plugins) hides one per backend without removing the seed.
+
 ## MCP servers
 
-`settings.json` has no `mcpServers` key, so servers are generated into a store file and passed via
-`claude --mcp-config`. Since `--strict-mcp-config` is not set, they merge with the servers already
-configured in `~/.claude.json`.
+The servers both coding agents use are declared once in `custom.roles.dev.agents`
+(`home/roles/dev/agents`) as `programs.mcp.servers`, with `enableMcpIntegration` switched on for
+this module and for opencode. Home Manager then writes them into a `.mcp.json` inside a generated
+personal plugin rather than the module passing `--mcp-config`. They still merge with the servers
+already configured in `~/.claude.json`. They are also written to `$XDG_CONFIG_HOME/mcp/mcp.json`,
+and every server field lands in the world-readable nix store, so keep secrets out of `env`, `args`,
+`headers` and `url`.
 
-[codegraph](https://github.com/colbymchenry/codegraph) is wired up this way, using
-`pkgs.unstable.codegraph` for both the MCP server and the `codegraph` command. Indexing is per
-project and stays manual:
+[codegraph](https://github.com/colbymchenry/codegraph) is wired up this way,
+`pkgs.unstable.codegraph` pinned in `home/roles/dev/agents/default.nix` for the MCP server and in
+`default.nix` for the `codegraph prompt-hook` hook and the `codegraph` command on `PATH`. Indexing
+per project stays manual:
 
 ```bash
 cd <project> && codegraph init
 ```
 
-The rest of what `codegraph install` would write is declared instead of installed: the
-`mcp__codegraph__*` allow rule in `settings_common.json`, the `codegraph prompt-hook`
+Because the server is served from that generated plugin (manifest name `hm`), its tool namespace is
+`mcp__plugin_hm_codegraph__<tool>`, so the allow rule in `settings_common.json` is
+`mcp__plugin_hm_codegraph__*`, not `mcp__codegraph__*`. The rest of what `codegraph install` would
+write is declared instead of installed: that allow rule, the `codegraph prompt-hook`
 `UserPromptSubmit` hook by store path in `commonSettings` (`default.nix`), and the agent guidance in
-`../codegraph.md`, which is appended to `~/.claude/CLAUDE.md` and reused verbatim as opencode's
+`../codegraph.md`, which `custom.roles.dev.agents` appends to `CLAUDE.md` and to opencode's
 `AGENTS.md`. Do not run `codegraph install` — it replaces the managed `CLAUDE.md` symlink with a
 plain file, which then blocks Home Manager activation.
 
@@ -229,7 +259,10 @@ llm-wiki's README copies the skill: the `${user_config.wiki_path}` and `${CLAUDE
 plugin placeholders become the wiki root and the source store path (so `/wiki setup` finds
 `templates/`), and `/llm-wiki` becomes `/wiki`. `substitute --replace-fail` breaks the build when an
 update drops a placeholder. The module also owns the Syncthing folder of the wiki and exposes the
-file as `custom.programs.llm-wiki.command`, which the opencode role links as its `/wiki` too.
+file as `custom.programs.llm-wiki.command`, which `custom.roles.dev.agents` links into both agents:
+as `programs.claude-code.commands.wiki`, and for opencode as an `xdg.configFile` entry because
+`programs.opencode.commands` only treats a _literal_ path as a file source and writes a store path
+coming from an option as file content, which Home Manager rejects.
 
 `home/programs/llm-wiki/wiki.patch` carries the local changes on top: Syncthing conflict copies are
 excluded from every scan, and `memory_path` / `extra_memory_paths` are env-expanded so one synced
@@ -257,11 +290,12 @@ the tools themselves out of everything but `pages/`.
 
 ## herdr
 
-`~/.claude/skills/herdr` links the `SKILL.md` that the herdr package ships under
-`share/skills/herdr/herdr`, exposed as `custom.programs.herdr.skill` (`home/programs/herdr`) and
-linked into opencode the same way. The skill only acts inside a herdr pane (`HERDR_ENV=1`) and
-drives the session through the `herdr` CLI, which connects to the server socket in
-`HERDR_SOCKET_PATH` (default `~/.config/herdr/herdr.sock`, see `herdr status`).
+`herdr`'s bundled `SKILL.md` (the package ships it at `share/skills/herdr/herdr`) is linked into
+every enabled coding agent by `custom.programs.herdr` (`home/programs/herdr`):
+`programs.claude-code.skills.herdr` and `programs.opencode.skills.herdr`, each guarded on that agent
+being enabled, so neither role wires it themselves. The skill only acts inside a herdr pane
+(`HERDR_ENV=1`) and drives the session through the `herdr` CLI, which connects to the server socket
+in `HERDR_SOCKET_PATH` (default `~/.config/herdr/herdr.sock`, see `herdr status`).
 
 That socket is a sandbox bypass. `herdr pane run` and `herdr agent prompt` execute in other panes,
 which run outside the Bash sandbox, so any process that can connect to the socket gets unsandboxed

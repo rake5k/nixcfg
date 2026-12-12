@@ -31,14 +31,15 @@ in
       llm-wiki.enable = true;
     };
 
-    # Opts out of telemetry, incl. the codegraph MCP server below.
+    # Skills, the `/wiki` command, the codegraph MCP server and the instructions
+    # shared with claude-code come from `custom.roles.dev.agents`
+    # (see `home/roles/dev/agents`).
+    custom.roles.dev.agents.enable = lib.mkDefault true;
+
+    # Opts out of telemetry, incl. the codegraph MCP server.
     home.sessionVariables.DO_NOT_TRACK = "1";
 
     xdg.configFile = {
-      # Same `/wiki` as claude-code. Not `programs.opencode.commands`: it links only literal paths
-      # and writes a derivation as text.
-      "opencode/commands/wiki.md".source = config.custom.programs.llm-wiki.command;
-
       # Claude Code's per-project memory (L1), loaded into every session; Home Manager has no plugin option.
       "opencode/plugins/claude-memory".source = ./plugins/claude-memory;
     };
@@ -54,25 +55,12 @@ in
       };
       tui = mkIf stylixOpencode (lib.mkForce { });
 
-      # Puts the `codegraph` MCP server command below on opencode's PATH.
+      # Puts the `codegraph` CLI on opencode's PATH: `../codegraph.md` tells
+      # subagents and non-MCP harnesses to run `codegraph explore` / `codegraph node`,
+      # which the MCP server alone would not cover.
       extraPackages = [ pkgs.unstable.codegraph ];
 
-      # Shared with claude-code's CLAUDE.md.
-      context = ../codegraph.md;
-
-      skills.herdr = config.custom.programs.herdr.skill;
-
       settings = {
-        mcp.codegraph = {
-          type = "local";
-          command = [
-            "codegraph"
-            "serve"
-            "--mcp"
-          ];
-          enabled = true;
-        };
-
         # `providers` with `package`/`settings` is the form OpenCode 2 reads; the
         # `provider` key with `npm`/`options` is deprecated in its config schema.
         providers = {

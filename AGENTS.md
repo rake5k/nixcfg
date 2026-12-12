@@ -177,15 +177,16 @@ enable it with `custom.roles.myrole.enable = true;`.
 
 ### Where does code go? Quick reference
 
-| Request                                    | Edit                                                                                     |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Add a NixOS module / role                  | `nixos/<area>/<name>/default.nix`                                                        |
-| Add a Home Manager module / role           | `home/<area>/<name>/default.nix`                                                         |
-| Add a host-only one-liner                  | `hosts/<type>/<host>/default.nix`                                                        |
-| Add per-user Home Manager config on a host | `hosts/<type>/<host>/home-<user>.nix`                                                    |
-| Add a package not in nixpkgs               | `pkgs/<name>/`                                                                           |
-| Add a shared helper / option type          | `lib/customLib.nix`                                                                      |
-| Wire a new flake input                     | `flake.nix` inputs + (if it ships a module) `lib/default.nix` or `lib/builders/modules/` |
+| Request                                                               | Edit                                                                                     |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Add a NixOS module / role                                             | `nixos/<area>/<name>/default.nix`                                                        |
+| Add a Home Manager module / role                                      | `home/<area>/<name>/default.nix`                                                         |
+| Share skills, `/wiki`, MCP servers, instructions across coding agents | `home/roles/dev/agents/default.nix`                                                      |
+| Add a host-only one-liner                                             | `hosts/<type>/<host>/default.nix`                                                        |
+| Add per-user Home Manager config on a host                            | `hosts/<type>/<host>/home-<user>.nix`                                                    |
+| Add a package not in nixpkgs                                          | `pkgs/<name>/`                                                                           |
+| Add a shared helper / option type                                     | `lib/customLib.nix`                                                                      |
+| Wire a new flake input                                                | `flake.nix` inputs + (if it ships a module) `lib/default.nix` or `lib/builders/modules/` |
 
 `hosts/` is grouped by configuration type: `hosts/nixos/`, `hosts/macos/`, `hosts/nix-on-droid/`,
 `hosts/non-nixos/`. Downstream flavor flakes target a single OS type and use a flat `hosts/<host>/`

@@ -89,7 +89,7 @@
       "WebFetch(domain:tecnovy.com)",
       "WebFetch(domain:www.isaqb.org)",
       "WebSearch",
-      "mcp__codegraph__*",
+      "mcp__plugin_hm_codegraph__*",
       "mcp__ide__getDiagnostics"
     ],
     "deny": [
