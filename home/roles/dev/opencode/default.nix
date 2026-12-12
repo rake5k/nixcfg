@@ -73,11 +73,13 @@ in
           enabled = true;
         };
 
-        provider = {
+        # `providers` with `package`/`settings` is the form OpenCode 2 reads; the
+        # `provider` key with `npm`/`options` is deprecated in its config schema.
+        providers = {
           hyperion = {
-            npm = "@ai-sdk/openai-compatible";
             name = "Ollama (hyperion)";
-            options.baseURL = "https://ollama.local.harke.ch/v1";
+            package = "@opencode/ai/providers/openai-compatible";
+            settings.baseURL = "https://ollama.local.harke.ch/v1";
             models = {
               "qwen2.5-coder:3b-8k".name = "Qwen 2.5 Coder 3b 8k";
               "qwen2.5-coder:3b-16k".name = "Qwen 2.5 Coder 3b 16k";
