@@ -1,7 +1,7 @@
 # Wiki
 
-- A SessionStart hook (`hooks/wiki-index.sh`) injects every page name per hub plus the full routing
-  lines of pages matching the current repo, so what L2 holds is already in context.
+- A `SessionStart` hook (`custom.roles.dev.agents.wikiIndex`) injects every page name per hub plus
+  the full routing lines of pages matching the current repo, so what L2 holds is already in context.
 
 # Self-Improvement
 
