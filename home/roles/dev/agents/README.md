@@ -14,7 +14,7 @@ agent; set the agent options directly only to replace the whole set, which drops
 
 | Skill                                     | Source                                        |
 | ----------------------------------------- | --------------------------------------------- |
-| commit, ollama, updating-nixcfg           | `skills/` in this directory                   |
+| commit, updating-nixcfg                   | `skills/` in this directory                   |
 | security-audit                            | cloudflare/security-audit-skill               |
 | honey-compress                            | Green-PT/honey-for-devs, through `honeySkill` |
 | ponytail, ponytail-audit, ponytail-review | DietrichGebert/ponytail                       |

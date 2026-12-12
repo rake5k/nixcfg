@@ -106,7 +106,6 @@ in
       type = types.attrsOf (types.either types.path types.lines);
       default = {
         commit = ./skills/commit;
-        ollama = ./skills/ollama;
         updating-nixcfg = ./skills/updating-nixcfg;
         security-audit = "${securityAudit}/skills/security-audit";
         honey-compress = honeySkill "honey-compress";
