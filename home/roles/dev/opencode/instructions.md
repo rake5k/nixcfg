@@ -1,8 +1,3 @@
-# Workflow
-
-- Start complex tasks in plan mode (`Shift+Tab` cycles agents; pick `plan`). Iterate on the plan
-  before implementing.
-
 # Skills
 
 - Skills are advertised by ID, name and description and loaded on demand through the `skill` tool,

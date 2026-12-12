@@ -1,7 +1,3 @@
-# Workflow
-
-- Start complex tasks in plan mode (Shift+Tab twice). Iterate on the plan before implementing.
-
 # Wiki
 
 - A SessionStart hook (`hooks/wiki-index.sh`) injects every page name per hub plus the full routing

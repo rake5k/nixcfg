@@ -1,10 +1,10 @@
 # Workflow
 
-- Use subagents to offload research and keep the main context window focused.
 - When sessions get long (3+ tasks or context compression), suggest checkpointing and starting
   fresh.
-- Verify your work before declaring it done - run tests, check types, lint. Always verify yourself
-  if the CI succeeds.
+- Before declaring your work done:
+  - Simplify - code, documentation, etc.
+  - Verify - run tests, check types, lint. Always verify yourself if the CI succeeds.
 - Update the existing documentation after every substantial change done.
 - Never `cd` in a Bash command: it moves the session's working directory for every later command.
   Use absolute paths and `git -C <dir>` instead.
@@ -19,6 +19,14 @@
 - Before writing documentation (README.md, AGENTS.md, CLAUDE.md, doc-hub, etc.), always verify
   claims by checking the actual code, config, or relevant source. If an external resource exists for
   a topic, reference it explicitly rather than inlining details that may go stale.
+- Keep it short, concise and concentrate on what the reader would want to learn.
+- Structure beats prose: diagrams and tables cut complexity the text would otherwise describe. Pick
+  by the shape of the content - decision path -> Mermaid flowchart or a nested bullet tree;
+  overlapping sets -> Venn or a membership table; parts, layers, boundaries -> component diagram;
+  conditions and outcomes -> truth or comparison table.
+- Diagrams inline in the Markdown (Mermaid fenced blocks), not attached images: they diff, review
+  and re-render with the text.
+- One diagram per concept. The diagram shows what, the prose explains why.
 - No temporal markers (NEW, Phase 2, Week 1). No hyperbole (enterprise-grade, robust, powerful).
 - Factual, technical, present tense, imperative mood.
 
@@ -69,9 +77,9 @@
   - Pushed feature branch behind base, dirty tree blocking a rebase, diverged from `@{u}`, detached
     HEAD, conflict or failed fetch → ask first.
 - Amend a previous commit for small follow-up fixes on the same branch.
-- Never push a worktree's throwaway branch name (`worktree-wtN` from clauckpit or
-  `claude --worktree`, `wip`, `tmp`). Rename it to the repo's convention — usually `feat/<slug>` /
-  `fix/<slug>` — with `git branch -m` **before the first push**: the name is what every reviewer
-  sees, and GitLab cannot change an open MR's source branch, so fixing it later means closing and
-  reopening the MR. Renaming keeps the worktree checked out, and the branch then survives
-  `git worktree remove`, which deletes only `worktree-*` branches.
+- Never push a worktree's throwaway branch name (`worktree-wtN`, `wip`, `tmp`). Rename it to the
+  repo's convention — usually `feat/<issue>-<slug>` / `fix/<issue>-<slug>` — with `git branch -m`
+  **before the first push**: the name is what every reviewer sees, and GitLab cannot change an open
+  MR's source branch, so fixing it later means closing and reopening the MR. Renaming keeps the
+  worktree checked out, and the branch then survives `git worktree remove`, which deletes only
+  `worktree-*` branches.
