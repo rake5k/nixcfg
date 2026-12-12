@@ -174,8 +174,7 @@
       "denyRead": [
         "/run/docker.sock",
         "/var/run/docker.sock",
-        "~/.config/herdr",
-        "~/**/*.kdbx"
+        "~/.config/herdr"
       ]
     },
     "credentials": {

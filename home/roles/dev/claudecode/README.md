@@ -90,6 +90,12 @@ ignores any rule with a glob beyond a trailing `/**` (`/status` warns about them
 name literal paths: a directory rule such as `Read(~/.ssh)` covers its contents, and `.env` files
 are listed by name.
 
+`sandbox.filesystem.denyRead` takes globs, but the Linux sandbox expands each one by walking the
+tree below its static prefix before every sandboxed command. A rule such as `~/**/*.kdbx` walks all
+of `$HOME` (millions of files on a dev machine) per Bash call, filling gigabytes of dentry cache and
+stalling each call for minutes once the machine swaps. List literal paths here too; secret files
+that exist on one machine only go into that flake's `extraSettings`.
+
 The sandbox denies reads across `$HOME`, which also hides the global git config and with it
 `url.*.insteadOf` and `credential.helper`, so a push falls back to plain SSH and fails to
 authenticate. `filesystem.allowRead` therefore re-opens `~/.gitconfig`, `~/.config/git` and
