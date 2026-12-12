@@ -33,6 +33,10 @@ let
     command = "${lib.getExe simplifyNudge} ${mode}";
   };
 
+  # The wiki index hook below: packaged once in `custom.roles.dev.agents` (see
+  # `home/roles/dev/agents`) so opencode's `wiki-index` plugin runs the same store path.
+  wikiIndex = lib.getExe config.custom.roles.dev.agents.wikiIndex;
+
   # Merge two settings attrsets like `recursiveUpdate`, but concatenate lists
   # instead of letting the right-hand side replace them. This lets downstream
   # flakes append to `permissions.{allow,deny,ask}`, `hooks.<event>` and the
@@ -76,7 +80,7 @@ let
           hooks = [
             {
               type = "command";
-              command = "${lib.getExe pkgs.bash} ${./hooks/wiki-index.sh}";
+              command = wikiIndex;
             }
           ];
         }

@@ -16,6 +16,15 @@ let
   # cli.json instead (stylix still defines the palette as `themes.stylix`).
   stylixOpencode = config.stylix.targets.opencode.enable or false;
 
+  # The wiki routing index injected at session start, shared with claudecode's
+  # `SessionStart` hook through `custom.roles.dev.agents` (see
+  # `home/roles/dev/agents`). The plugin's source is generated rather than linked
+  # because it needs that script's store path baked in; `--replace-fail` breaks the
+  # build when the placeholder goes missing.
+  wikiIndexPlugin = pkgs.runCommand "wiki-index-plugin" { } ''
+    substitute ${./plugins/wiki-index/server.js} $out --replace-fail "@WIKI_INDEX@" ${lib.getExe config.custom.roles.dev.agents.wikiIndex}
+  '';
+
 in
 
 {
@@ -39,9 +48,12 @@ in
     # Opts out of telemetry, incl. the codegraph MCP server.
     home.sessionVariables.DO_NOT_TRACK = "1";
 
+    # Home Manager has no plugin option for opencode, so both plugins go in by
+    # hand: Claude Code's per-project memory (L1), loaded into every session, and the
+    # wiki index, which runs the script claudecode registers as a `SessionStart` hook.
     xdg.configFile = {
-      # Claude Code's per-project memory (L1), loaded into every session; Home Manager has no plugin option.
       "opencode/plugins/claude-memory".source = ./plugins/claude-memory;
+      "opencode/plugins/wiki-index/server.js".source = wikiIndexPlugin;
     };
 
     programs.opencode = {

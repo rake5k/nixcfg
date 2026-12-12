@@ -31,6 +31,24 @@ let
   # into both agents' command directories.
   wikiCommand = config.custom.programs.llm-wiki.command;
 
+  # The wiki routing index both agents inject at session start, packaged once so
+  # claudecode's `SessionStart` hook and opencode's `wiki-index` plugin call the same
+  # store path. `writeShellApplication` rather than `bash <script>`: a container sandbox
+  # hides the Home Manager profile, so the `find`, `awk`, `sed` and `git` the script
+  # shells out to have to come from its own closure.
+  wikiIndex = pkgs.writeShellApplication {
+    name = "wiki-index";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gawk
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+    ];
+    text = builtins.readFile ./hooks/wiki-index.sh;
+  };
+
   # Skills cherry-picked from the ponytail plugin (v5.3.3), without its hooks: the
   # plugin is installed only at project/local scope, so a user-scope session has
   # nothing else to fall back on. Only the two with dispatch counters at user
@@ -100,7 +118,7 @@ in
 
 {
   options.custom.roles.dev.agents = {
-    enable = mkEnableOption "the config the coding agents share: skills, the /wiki command, MCP servers, instructions";
+    enable = mkEnableOption "the config the coding agents share: skills, the /wiki command, MCP servers, instructions, wiki index";
 
     skills = mkOption {
       type = types.attrsOf (types.either types.path types.lines);
@@ -130,6 +148,18 @@ in
         `custom.programs.herdr` links herdr's own skill, and
         `programs.claude-code.skillOverrides` hides a seeded one per backend without
         dropping the seed.
+      '';
+    };
+
+    wikiIndex = mkOption {
+      type = types.path;
+      readOnly = true;
+      default = wikiIndex;
+      description = ''
+        The wiki routing index, injected at session start by each agent: claudecode
+        registers it as a `SessionStart` hook, opencode's `wiki-index` plugin execs it
+        and pushes its output into the system prompt. Read-only; what it prints is steered
+        by `LLM_WIKI_ROOT` and `LLM_WIKI_INDEX_MAX_CHARS` in the agent's environment.
       '';
     };
   };

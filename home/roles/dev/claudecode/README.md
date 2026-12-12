@@ -307,16 +307,19 @@ agent the same bypass.
 
 ## Hooks
 
-Scripts under `hooks/` are registered by store path in `commonSettings` (`default.nix`), not linked
-into `~/.claude/hooks/`: a container sandbox can hide `~/.claude` while still mounting the host's
-nix store, so store paths resolve in both places. See the
-[hooks docs](https://code.claude.com/docs/en/hooks).
+Hook commands are registered by store path in `commonSettings` (`default.nix`), not linked into
+`~/.claude/hooks/`: a container sandbox can hide `~/.claude` while still mounting the host's nix
+store, so store paths resolve in both places. See the
+[hooks docs](https://code.claude.com/docs/en/hooks). Only `simplify-nudge.sh` sits under `hooks/`
+here; the wiki index below belongs to `custom.roles.dev.agents`, which opencode consumes too.
 
-`wiki-index.sh` (`SessionStart`) prints a view of the `### Index` routing lines of every `/wiki` hub
-page, which Claude Code appends to the session context — the wiki's index without its page bodies,
-so routing to a page needs no explicit `/wiki query`. It locates the wiki via `LLM_WIKI_ROOT`
-(default `~/Documents/notes/claude`), reads `pages_dir` from `llm-wiki.yml`, and exits silently when
-neither is present.
+`wiki-index.sh` (`SessionStart`, run as the packaged `custom.roles.dev.agents.wikiIndex`) prints a
+view of the `### Index` routing lines of every `/wiki` hub page, which Claude Code appends to the
+session context — the wiki's index without its page bodies, so routing to a page needs no explicit
+`/wiki query`. It locates the wiki via `LLM_WIKI_ROOT` (default `~/Documents/notes/claude`), reads
+`pages_dir` from `llm-wiki.yml`, and exits silently when neither is present. `writeShellApplication`
+supplies its `PATH`, so `find`, `awk` and `git` resolve inside a sandbox that hides the Home Manager
+profile; opencode's `wiki-index` plugin execs the same store path.
 
 Claude Code caps hook output at 10,000 characters and passes only a preview of anything longer (see
 the [hooks docs](https://code.claude.com/docs/en/hooks)), so the full index does not fit. The hook
@@ -324,7 +327,8 @@ prints every page name per hub instead, merging `-Architecture`/`-Operations`/`-
 plus the full routing lines of pages matching the repo name (the main checkout's, also from a
 worktree). `LLM_WIKI_INDEX_MAX_CHARS` (default 9500) is the budget: names collapse to per-hub page
 counts when they overflow it, and matching routing lines fill what it leaves, with the omitted count
-reported. `/wiki query` reads the full routing lines from the hub page.
+reported. `/wiki query` reads the full routing lines from the hub page. opencode imposes no hook
+output cap, so the plugin gets the same text only because the script keeps its own budget.
 
 It also counts the dated lines pending in `Wiki/Reference/Ingest-Inbox` — the capture queue sessions
 append durable learnings to — and reports them, so `/wiki ingest inbox` gets offered instead of

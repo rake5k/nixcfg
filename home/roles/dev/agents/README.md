@@ -1,10 +1,10 @@
 # agents
 
-The config the coding agents share: seeded skills, the `/wiki` command, the codegraph MCP server,
-and the instructions. `custom.roles.dev.claudecode` and `custom.roles.dev.opencode` each enable it
-with `lib.mkDefault true`, and its wiring is guarded on each agent's Home Manager module being
-enabled, the same pattern `custom.programs.herdr` uses, so a host that runs one agent leaves the
-other's assignments unevaluated instead of pulling in its files.
+The config the coding agents share: seeded skills, the `/wiki` command, the wiki index injected at
+session start, the codegraph MCP server, and the instructions. `custom.roles.dev.claudecode` and
+`custom.roles.dev.opencode` each enable it with `lib.mkDefault true`, and its wiring is guarded on
+each agent's Home Manager module being enabled, the same pattern `custom.programs.herdr` uses, so a
+host that runs one agent leaves the other's assignments unevaluated instead of pulling in its files.
 
 ## Skills
 
@@ -46,8 +46,9 @@ backend without touching opencode.
 and `../codegraph.md` into `programs.claude-code.context` (→ `CLAUDE.md`) and
 `programs.opencode.context` (→ `AGENTS.md`). Per-agent files keep the plan-mode keybinding, the
 configuration docs URL, the "these generated files are read-only store symlinks" note, and the
-wiki-index hook, which only Claude Code runs. Keep an agent-specific rule out of `instructions.md`
-rather than qualifying it: the other agent would follow an instruction it cannot act on.
+pointer to how that agent injects the wiki index (see Wiki index: a hook in claudecode, a plugin in
+opencode). Keep an agent-specific rule out of `instructions.md` rather than qualifying it: the other
+agent would follow an instruction it cannot act on.
 
 ## /wiki
 
@@ -57,6 +58,19 @@ for opencode, as `xdg.configFile."opencode/commands/wiki.md"`. That difference i
 not opencode's: `programs.opencode.commands` tells a path from a string with `lib.isPath` and
 therefore writes a store path coming from an option as file content, which its option type rejects.
 See `home/programs/llm-wiki` for the wiki itself.
+
+## Wiki index
+
+`hooks/wiki-index.sh` prints the routing index of every `/wiki` hub — every page name per hub plus
+the full routing lines of the pages matching the current repo, never page bodies.
+`custom.roles.dev.agents.wikiIndex` packages it with `writeShellApplication`, so the `find`, `awk`,
+`sed` and `git` it shells out to come from its own closure: a container sandbox hides the Home
+Manager profile, and both agents invoke it by store path. One script and one budget
+(`LLM_WIKI_ROOT`, `LLM_WIKI_INDEX_MAX_CHARS`), two registrations: claudecode adds it as a
+`SessionStart` hook, whose stdout Claude Code puts in the session context, and opencode loads
+`plugins/wiki-index/server.js`, which execs it once per session and pushes the same text into the
+system prompt. That is what the `# Wiki` rule in `instructions.md` means by "injected at session
+start". `home/roles/dev/claudecode/README.md` covers the hook output cap that sizes it.
 
 ## MCP servers
 

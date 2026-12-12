@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# SessionStart hook: inject a budgeted view of the wiki's hub routing index (the L2 "page table"):
-# every page name grouped by hub, plus the full routing lines of pages matching the current repo.
-# Never page bodies. See llm-wiki's SKILL.md for the L1/L2 model.
-# Stdout of a SessionStart hook is added to the session context, capped by Claude Code at 10,000
-# characters (https://code.claude.com/docs/en/hooks); the overflow only reaches Claude as a preview.
+# Injects a budgeted view of the wiki's hub routing index (the L2 "page table"): every page
+# name grouped by hub, plus the full routing lines of pages matching the current repo. Never
+# page bodies. See llm-wiki's SKILL.md for the L1/L2 model. Both coding agents run it: claudecode
+# registers it as a `SessionStart` hook (its stdout becomes session context), opencode's `wiki-index`
+# plugin execs it and pushes the output into the system prompt. Packaged through
+# `custom.roles.dev.agents.wikiIndex`, so both call it by store path.
+# Claude Code caps hook output at 10,000 characters and passes only a preview of longer output
+# (https://code.claude.com/docs/en/hooks); LLM_WIKI_INDEX_MAX_CHARS keeps the output under that, and
+# the plugin inherits the same budget.
 set -euo pipefail
 
 root="${LLM_WIKI_ROOT:-${HOME}/Documents/notes/claude}"
@@ -47,7 +51,8 @@ hubs() {
     }'
 }
 
-# The repo's name (the main checkout's, also from inside a worktree) keys the full routing lines.
+# The repo's name (the main checkout's, also from inside a worktree) keys the full routing
+# lines. Claude Code exports CLAUDE_PROJECT_DIR; opencode's plugin passes the session's directory.
 project_dir="${CLAUDE_PROJECT_DIR:-${PWD}}"
 common_dir=$(git -C "${project_dir}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 repo_dir="${common_dir%/.git}"
