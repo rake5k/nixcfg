@@ -65,8 +65,6 @@
       url = "github:ryantm/agenix";
       inputs = {
         nixpkgs.follows = "nixpkgs-unstable";
-        home-manager.follows = "home-manager";
-        systems.follows = "systems";
       };
     };
 
@@ -101,8 +99,6 @@
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs = {
         nixpkgs.follows = "nixpkgs-unstable";
-        flake-compat.follows = "flake-compat";
-        flake-parts.follows = "flake-parts";
       };
     };
 
