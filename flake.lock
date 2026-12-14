@@ -194,11 +194,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796482817,
-        "narHash": "sha256-VpS+8Cyamrx0+VY+gncfHeRgXKxqVX5B3Urv8XFTRko=",
+        "lastModified": 1796483061,
+        "narHash": "sha256-7HRvJAAPOL5DBlQQTPb2gaGsRjBITCK++Y35iQ5Cyy8=",
         "owner": "rake5k",
         "repo": "flake-commons",
-        "rev": "23ba83fedc9870268e85dd33b3776e4944a3a97d",
+        "rev": "582398d25c355098fa4f3850740c8ed669f6ef85",
         "type": "github"
       },
       "original": {
