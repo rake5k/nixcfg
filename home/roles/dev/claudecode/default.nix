@@ -282,10 +282,9 @@ in
 
   config = lib.mkIf cfg.enable {
     custom = {
-      programs = {
-        herdr.enable = true;
-        llm-wiki.enable = true;
-      };
+      # The herd runtime comes from `custom.roles.dev.agents.herd`; this role
+      # only enables the modules the agents role does not own.
+      programs.llm-wiki.enable = true;
 
       roles = {
         # Skills, the `/wiki` command, the codegraph MCP server and the shared

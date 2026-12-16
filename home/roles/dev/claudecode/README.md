@@ -225,8 +225,8 @@ it is per backend; plugin-shipped skills are not affected by it. Set it for one 
 agent role lists a skill of its own; `home/roles/dev/agents/README.md` covers the set and where its
 pins come from. Add a host- or employer-specific skill from a downstream flake with
 `custom.roles.dev.agents.skills.<name> = ...` rather than by setting `programs.claude-code.skills`,
-which would drop the seeded set. `custom.programs.herdr` links herdr's own skill, and
-`skillOverrides` (see Plugins) hides one per backend without removing the seed.
+which would drop the seeded set. `custom.programs.herdr` and `custom.programs.herdr-core` link their
+own skills, and `skillOverrides` (see Plugins) hides one per backend without removing the seed.
 
 ## MCP servers
 
@@ -296,20 +296,26 @@ the tools themselves out of everything but `pages/`.
 
 ## herdr
 
-`herdr`'s bundled `SKILL.md` (the package ships it at `share/skills/herdr/herdr`) is linked into
-every enabled coding agent by `custom.programs.herdr` (`home/programs/herdr`):
-`programs.claude-code.skills.herdr` and `programs.opencode.skills.herdr`, each guarded on that agent
-being enabled, so neither role wires it themselves. The skill only acts inside a herdr pane
-(`HERDR_ENV=1`) and drives the session through the `herdr` CLI, which connects to the server socket
-in `HERDR_SOCKET_PATH` (default `~/.config/herdr/herdr.sock`, see `herdr status`).
+Two runtimes, one switch: `custom.roles.dev.agents.herd` selects which the dev roles enable --
+`core` (default) for `custom.programs.herdr-core` (`hc`, the herd the Herdr desktop app and the
+mobile apps speak), `tui` for `custom.programs.herdr` (the terminal UI's own server, which those
+apps cannot see). Each module links its own bundled `SKILL.md` into every enabled coding agent
+(`programs.claude-code.skills.<name>` / `programs.opencode.skills.<name>`, each guarded on that
+agent being enabled), so neither role wires it itself. The TUI skill acts only inside a pane
+(`HERDR_ENV=1`) and drives that session through the `herdr` CLI on the socket in `HERDR_SOCKET_PATH`
+(default `~/.config/herdr/herdr.sock`); the herdr-core skill addresses the core a `hc` command
+reaches by session (`HC_SESSION`, default), whose sockets sit in `$XDG_RUNTIME_DIR/herdr-core` and
+state in `~/.local/state/herdr-core`.
 
-That socket is a sandbox bypass. `herdr pane run` and `herdr agent prompt` execute in other panes,
-which run outside the Bash sandbox, so any process that can connect to the socket gets unsandboxed
-command execution as the user. The Bash sandbox reads `$HOME` and allows every Unix socket
-(`network.allowAllUnixSockets`), so `sandbox.filesystem.denyRead` hides `~/.config/herdr` to cut the
-connection: `herdr` commands from the Bash tool fail, and the skill works only in unsandboxed
-sessions or through the `!` prompt. A container sandbox that bind-mounts `~/.config/herdr` hands its
-agent the same bypass.
+Both sockets are a sandbox bypass. `herdr pane run` / `herdr agent prompt`, and `hc run` / `hc send`
+/ `hc keys`, execute in other panes, outside the Bash sandbox, so any process that can connect to
+the socket gets unsandboxed command execution as the user. The Bash sandbox reads `$HOME` and allows
+every Unix socket (`network.allowAllUnixSockets`), so `sandbox.filesystem.denyRead` hides
+`~/.config/herdr`, `~/.config/herdr-core`, `~/.local/state/herdr-core` and `/run/user/*/herdr-core`
+to cut those connections: herd commands from the Bash tool fail, and the skills work only in
+unsandboxed sessions or through the `!` prompt. A container sandbox that bind-mounts either
+directory hands its agent the same bypass. Guest agents run unsandboxed by design (the VM is the
+boundary), so the denies protect host-side agents.
 
 ## Hooks
 

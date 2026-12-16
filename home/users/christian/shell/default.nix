@@ -34,8 +34,6 @@ in
 
   config = mkIf cfg.enable {
     custom = {
-      programs.herdr.enable = true;
-
       users.christian.shell = {
         direnv.enable = true;
         lazygit.enable = true;

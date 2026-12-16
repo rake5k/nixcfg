@@ -35,10 +35,8 @@ in
   };
 
   config = mkIf cfg.enable {
-    custom.programs = {
-      herdr.enable = true;
-      llm-wiki.enable = true;
-    };
+    # The herd runtime comes from `custom.roles.dev.agents.herd`.
+    custom.programs.llm-wiki.enable = true;
 
     # Skills, the `/wiki` command, the codegraph MCP server and the instructions
     # shared with claude-code come from `custom.roles.dev.agents`
@@ -60,9 +58,16 @@ in
       enable = true;
       package = pkgs.unstable.opencode;
 
-      # With the target on, override what stylix wrote: OpenCode 2 reads cli.json
-      # only, and the theme name below selects the palette stylix defines.
-      cli = mkIf stylixOpencode {
+      # cli.json carries the experiments: `terminal-results` makes opencode report
+      # idle/working/done through OSC 7501 (the Program Status Protocol), which is
+      # how herdr-core terminals land in the Herdr app and the mobile Inbox at all —
+      # hc never recognizes programs, the program has to speak. With the stylix
+      # target on, add the theme name too: OpenCode 2 reads cli.json only, and
+      # the theme name below selects the palette stylix defines.
+      cli = {
+        experimental."terminal-results" = true;
+      }
+      // lib.optionalAttrs stylixOpencode {
         theme.name = "stylix";
       };
       tui = mkIf stylixOpencode (lib.mkForce { });

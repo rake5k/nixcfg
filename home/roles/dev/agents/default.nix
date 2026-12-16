@@ -120,6 +120,21 @@ in
   options.custom.roles.dev.agents = {
     enable = mkEnableOption "the config the coding agents share: skills, the /wiki command, MCP servers, instructions, wiki index";
 
+    herd = mkOption {
+      type = types.enum [
+        "tui"
+        "core"
+      ];
+      default = "core";
+      description = ''
+        Which herd runtime the dev roles enable: `core` — herdr-core (`hc`), the
+        runtime the Herdr desktop app and the mobile apps speak — or `tui`, the
+        herdr TUI whose own server those apps cannot see. Enables
+        `custom.programs.herdr-core` or `custom.programs.herdr` accordingly;
+        each module installs its CLI and links its own agent skill.
+      '';
+    };
+
     skills = mkOption {
       type = types.attrsOf (types.either types.path types.lines);
       default = {
@@ -145,7 +160,8 @@ in
         directories, `SKILL.md` files or inline markdown. Add a machine- or
         employer-specific skill with `custom.roles.dev.agents.skills.<name> = ...`
         rather than by setting `programs.{claude-code,opencode}.skills` directly.
-        `custom.programs.herdr` links herdr's own skill, and
+        `custom.programs.herdr` and `custom.programs.herdr-core` link their own
+        skills, and
         `programs.claude-code.skillOverrides` hides a seeded one per backend without
         dropping the seed.
       '';
@@ -165,6 +181,13 @@ in
   };
 
   config = mkIf cfg.enable {
+    # One herd runtime per host, chosen by `herd`; the roles no longer enable
+    # either module themselves.
+    custom.programs = {
+      herdr.enable = mkIf (cfg.herd == "tui") true;
+      herdr-core.enable = mkIf (cfg.herd == "core") true;
+    };
+
     programs = {
       # One declaration, one version, for every agent Home Manager integrates:
       # claude-code writes it into the generated `hm` plugin's `.mcp.json`, so its

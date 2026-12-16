@@ -3,8 +3,9 @@
 The config the coding agents share: seeded skills, the `/wiki` command, the wiki index injected at
 session start, the codegraph MCP server, and the instructions. `custom.roles.dev.claudecode` and
 `custom.roles.dev.opencode` each enable it with `lib.mkDefault true`, and its wiring is guarded on
-each agent's Home Manager module being enabled, the same pattern `custom.programs.herdr` uses, so a
-host that runs one agent leaves the other's assignments unevaluated instead of pulling in its files.
+each agent's Home Manager module being enabled, the same pattern the `custom.programs.herdr*`
+modules use, so a host that runs one agent leaves the other's assignments unevaluated instead of
+pulling in its files.
 
 ## Skills
 
@@ -86,6 +87,17 @@ a `env.<NAME>.file = ...` reference, which Home Manager wraps so the value is re
 The CLI stays reachable separately — `codegraph.md` tells subagents and non-MCP harnesses to run
 `codegraph explore` / `codegraph node` — through `home.packages` in the claudecode role and
 `programs.opencode.extraPackages` in the opencode one.
+
+## Herd runtime
+
+`custom.roles.dev.agents.herd` picks which of the two herdr ecosystems the dev roles enable: `core`
+(the default) turns on `custom.programs.herdr-core` (`hc`, whose herd the Herdr desktop app and the
+mobile apps drive, and what the agent microVMs run), `tui` turns on `custom.programs.herdr` (the
+terminal UI and its own server, invisible to those apps). Neither module is enabled by the agent
+roles themselves, so a downstream flake that needs the TUI -- nixcfg-work's `herdr-sandbox`
+container -- sets `agents.herd = "tui"`. Each program module links its own skill, so the switch also
+decides which skill the agents get; claudecode's `README.md` covers both sockets and the `denyRead`
+entries that keep them out of the Bash sandbox.
 
 ## Verifying
 

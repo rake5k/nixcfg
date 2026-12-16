@@ -174,7 +174,10 @@
       "denyRead": [
         "/run/docker.sock",
         "/var/run/docker.sock",
-        "~/.config/herdr"
+        "~/.config/herdr",
+        "~/.config/herdr-core",
+        "~/.local/state/herdr-core",
+        "/run/user/*/herdr-core"
       ]
     },
     "credentials": {
