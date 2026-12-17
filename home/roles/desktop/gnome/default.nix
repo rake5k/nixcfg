@@ -171,15 +171,11 @@ in
       };
     };
 
-    home.packages = [
-      # CalDAV sync backend needs GNOME Calendar >= 50, the distro's is older
-      pkgs.gnome-calendar
-    ]
-    + (with pkgs.gnomeExtensions; [
+    home.packages = with pkgs.gnomeExtensions; [
       #auto-move-windows # incompatible with Ubuntu Gnome 46
       just-perfection
       space-bar
       #system-monitor # incompatible with Ubuntu Gnome 46
-    ]);
+    ];
   };
 }

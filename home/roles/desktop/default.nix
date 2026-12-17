@@ -69,6 +69,9 @@ in
       custom.roles.desktop.wayland.enable = mkDefault (!config.custom.roles.desktop.xserver.enable);
 
       home.packages = with pkgs; [
+        # The calendar app for GNOME, Cinnamon and niri hosts alike; CalDAV
+        # sync needs GNOME Calendar >= 50, so the distro's is not enough.
+        gnome-calendar
         kooha
         seahorse
         suspend
@@ -93,7 +96,10 @@ in
         configFile."mimeapps.list".force = true;
         mime.enable = true;
         # Each module maps the MIME types of the application it installs
-        mimeApps.enable = true;
+        mimeApps = {
+          enable = true;
+          defaultApplications."text/calendar" = "org.gnome.Calendar.desktop";
+        };
 
         userDirs = {
           enable = true;

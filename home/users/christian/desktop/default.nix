@@ -16,6 +16,44 @@ let
     optionals
     ;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (config.custom.roles.homeage) secretsSourcePath;
+
+  # Secret and collection names are kept from the retired vdirsyncer setup
+  # to avoid re-encrypting them in the secrets repo.
+  caldavSecretUrl = "vdirsyncer-nextcloud-url";
+  caldavSecretUsername = "vdirsyncer-nextcloud-username";
+  caldavSecretPassword = "vdirsyncer-nextcloud-password";
+  caldavSecrets = [
+    caldavSecretUrl
+    caldavSecretUsername
+    caldavSecretPassword
+  ];
+
+  # Only users holding the encrypted files get the account: a homeage entry
+  # without its .age file fails activation.
+  hasCaldavSecrets =
+    builtins.pathExists "${secretsSourcePath}/${caldavSecretUrl}.age"
+    && builtins.pathExists "${secretsSourcePath}/${caldavSecretUsername}.age"
+    && builtins.pathExists "${secretsSourcePath}/${caldavSecretPassword}.age";
+
+  # vdirsyncer's "collections" list, one CalDAV collection each.
+  caldavCalendars = [
+    "personal"
+    "family"
+    "contact_birthdays"
+  ];
+
+  caldavAccount =
+    if hasCaldavSecrets then
+      {
+        enable = true;
+        calendars = caldavCalendars;
+        urlSecret = caldavSecretUrl;
+        usernameSecret = caldavSecretUsername;
+        passwordSecret = caldavSecretPassword;
+      }
+    else
+      { };
 
 in
 
@@ -28,7 +66,11 @@ in
 
   config = mkIf cfg.enable {
     custom = {
+      programs.evolution-caldav = caldavAccount;
+
       roles = {
+        homeage.secrets = if hasCaldavSecrets then caldavSecrets else [ ];
+
         desktop = {
           gtk.enable = isLinux;
           passwordManager.enable = isLinux;
