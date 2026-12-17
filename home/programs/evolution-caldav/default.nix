@@ -13,69 +13,85 @@ let
 
   inherit (config.custom.roles.homeage) secretsPath;
 
+  # homeage writes the secret files this script reads through its own
+  # oneshot units, named after the secret; both sets of units are wanted
+  # by default.target, so they only need ordering (and a hard dependency
+  # in systemd install mode, where the units exist at all).
+  homeageUnits = map (secret: "${secret}-secret.service") [
+    cfg.urlSecret
+    cfg.usernameSecret
+    cfg.passwordSecret
+  ];
+
+  # Shell words for the collection loop.
+  calendarWords = concatMapStringsSep " " (name: "\"${name}\"") cfg.calendars;
+
   setupScript = pkgs.writeShellScript "evolution-caldav-setup" /* sh */ ''
     set -euo pipefail
 
-    cat="${pkgs.coreutils}/bin/cat"
-    cmp="${pkgs.coreutils}/bin/cmp"
-    mktemp="${pkgs.coreutils}/bin/mktemp"
-    rmf="${pkgs.coreutils}/bin/rm -f"
-    secretTool="${pkgs.libsecret}/bin/secret-tool"
+    url="$(${pkgs.coreutils}/bin/cat "${secretsPath}/${cfg.urlSecret}")"
+    user="$(${pkgs.coreutils}/bin/cat "${secretsPath}/${cfg.usernameSecret}")"
+    token="$(${pkgs.coreutils}/bin/cat "${secretsPath}/${cfg.passwordSecret}")"
 
-    url="$($cat "${secretsPath}/${cfg.urlSecret}")"
-    user="$($cat "${secretsPath}/${cfg.usernameSecret}")"
-    token="$($cat "${secretsPath}/${cfg.passwordSecret}")"
-
-    host="''${url#*://}"
-    host="''${host%%/*}"
-    resourcePath="/''${url#*://*/}"
-    if [[ "$resourcePath" == *"//"* ]]; then resourcePath=""; else resourcePath="''${resourcePath%/}"; fi
-    if [[ "$url" == https://* ]]; then port=443; else port=80; fi
+    # Split the URL once: libedataserver keeps host, port and path apart
+    # and reassembles the request URI from them.
+    scheme="''${url%%://*}"
+    noScheme="''${url#*://}"
+    authority="''${noScheme%%/*}"
+    host="''${authority%%:*}"
+    port="''${authority##*:}"
+    resourceBase="''${noScheme#"$authority"}"
+    resourceBase="''${resourceBase%/}"
+    if [ "$scheme" = https ]; then secure=true; else secure=false; fi
+    if [ "$host" = "$authority" ]; then
+      if [ "$secure" = true ]; then port=443; else port=80; fi
+    fi
 
     umask 077
     sourcesDir="${config.xdg.configHome}/evolution/sources"
     mkdir -p "$sourcesDir"
-    sourceFile="$sourcesDir/$host.source"
 
-    # ESource key file, format per libedataserver serialization:
-    # [Data Source] + CamelCase property keys, one section per extension.
-    iniFile="$($mktemp)"
-    printf '%s\n' \
-      "[Data Source]" \
-      "DisplayName=$host" \
-      "Enabled=true" \
-      "Parent=caldav-stub" \
-      "" \
-      "[Calendar]" \
-      "BackendName=caldav" \
-      "" \
-      "[WebDAV Backend]" \
-      "Uri=$host" \
-      "ResourcePath=$resourcePath" \
-      "" \
-      "[Authentication]" \
-      "Host=$host" \
-      "User=$user" \
-      "Method=basic" \
-      "Port=$port" \
-      "" \
-      "[Security]" \
-      "Secure=true" \
-      > "$iniFile"
+    # One source per CalDAV collection: libedataserver reads a single WebDAV
+    # resource per source, and gnome-calendar writes one source per calendar
+    # when you add a URL through its own calendar dialog. Keys are libedataserver's
+    # CamelCase property names, one section per extension; the WebDAV Uri is
+    # not a stored key, it is rebuilt from Host/Port/Secure/ResourcePath.
+    for calendar in ${calendarWords}; do
+      uid="$host-$calendar"
+      content="$(printf '%s\n' \
+        "[Data Source]" \
+        "DisplayName=$calendar" \
+        "Enabled=true" \
+        "Parent=caldav-stub" \
+        "" \
+        "[Calendar]" \
+        "BackendName=caldav" \
+        "" \
+        "[Authentication]" \
+        "Host=$host" \
+        "User=$user" \
+        "Method=basic" \
+        "Port=$port" \
+        "" \
+        "[WebDAV Backend]" \
+        "ResourcePath=$resourceBase/$calendar" \
+        "" \
+        "[Security]" \
+        "Secure=$secure")"
+      sourceFile="$sourcesDir/$uid.source"
+      if [ "$(${pkgs.coreutils}/bin/cat "$sourceFile" 2>/dev/null)" != "$content" ]; then
+        printf '%s\n' "$content" > "$sourceFile"
+      fi
 
-    if ! $cmp -s "$iniFile" "$sourceFile"; then
-      $cat "$iniFile" > "$sourceFile"
-    fi
-    $rmf "$iniFile"
-
-    # libedataserver secret schema: uid of the source plus library origin.
-    # gnome-calendar looks the password up by these two attributes.
-    stored="$($secretTool lookup e-source-uid "$host" eds-origin evolution-data-server || true)"
-    if [ "$stored" != "$token" ]; then
-      printf '%s' "$token" | $secretTool store \
-        --label="Evolution Data Source \"$host\" (caldav)" \
-        e-source-uid "$host" eds-origin evolution-data-server
-    fi
+      # libedataserver looks the password up by the source uid, which is the
+      # file name without the .source suffix (see e-secret-store.c, e-server-side-source.c).
+      stored="$(${pkgs.libsecret}/bin/secret-tool lookup e-source-uid "$uid" eds-origin evolution-data-server || true)"
+      if [ "$stored" != "$token" ]; then
+        printf '%s' "$token" | ${pkgs.libsecret}/bin/secret-tool store \
+          --label="Evolution Data Source \"$uid\" (caldav)" \
+          e-source-uid "$uid" eds-origin evolution-data-server
+      fi
+    done
   '';
 
 in
@@ -104,6 +120,18 @@ in
       description = "Homeage secret name holding the CalDAV password or app token.";
       example = "vdirsyncer-nextcloud-password";
     };
+
+    calendars = mkOption {
+      type = with types; listOf str;
+      default = [ ];
+      description = ''
+        CalDAV collection names below the URL path. libedataserver reads
+        exactly one collection per source and keys the credential by the
+        source uid, so each entry becomes one <host>-<collection>.source
+        and one keyring entry.
+      '';
+      example = literalExpression ''[ "personal" "family" "contact_birthdays" ]'';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -112,19 +140,24 @@ in
         assertion = cfg.urlSecret != "" && cfg.usernameSecret != "" && cfg.passwordSecret != "";
         message = "custom.programs.evolution-caldav: urlSecret, usernameSecret and passwordSecret must be set when enabled";
       }
+      {
+        assertion = cfg.calendars != [ ];
+        message = "custom.programs.evolution-caldav: calendars must list at least one collection when enabled";
+      }
     ];
 
-    # The file is written to the directory evolution-source-registry loads
-    # at startup (see src/services/evolution-source-registry), so it must
-    # exist before gnome-calendar/Evolution apps launch; that is why this
-    # runs at login and not lazily. The individual calendars (personal,
-    # family, ...) are discovered from the server by the WebDAV backend,
-    # they are not declared here. Two-way sync (etag based) happens inside
-    # gnome-calendar itself.
+    # Written to the directory evolution-source-registry loads at startup (see
+    # src/services/evolution-source-registry), so it must exist before gnome-calendar
+    # or any other Evolution app launches; that is why this runs at login and not
+    # lazily. Two-way sync (etag based) happens inside gnome-calendar itself.
     systemd.user.services.evolution-caldav = {
       Unit = {
-        Description = "Register CalDAV account with Evolution Data Server (gnome-calendar)";
+        Description = "Register CalDAV collections with Evolution Data Server (gnome-calendar)";
         Documentation = [ "https://wiki.gnome.org/Apps/Calendar" ];
+        After = homeageUnits;
+        # homeage only creates these units in systemd install mode; in activation
+        # mode a missing unit in Requires= would fail the unit at start.
+        Requires = if config.homeage.installationType == "systemd" then homeageUnits else [ ];
       };
       Service = {
         Type = "oneshot";
