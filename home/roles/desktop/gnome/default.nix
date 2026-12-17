@@ -108,7 +108,9 @@ in
 
       "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom3" = {
         binding = "<Control><Super>k";
-        command = "gnome-calendar";
+        # Absolute path: the distribution's gnome-calendar predates the
+        # Evolution Data Server CalDAV sync backend (GNOME Calendar 50+)
+        command = "${pkgs.gnome-calendar}/bin/gnome-calendar";
         name = "calendar";
       };
 
@@ -169,11 +171,15 @@ in
       };
     };
 
-    home.packages = with pkgs.gnomeExtensions; [
+    home.packages = [
+      # CalDAV sync backend needs GNOME Calendar >= 50, the distro's is older
+      pkgs.gnome-calendar
+    ]
+    + (with pkgs.gnomeExtensions; [
       #auto-move-windows # incompatible with Ubuntu Gnome 46
       just-perfection
       space-bar
       #system-monitor # incompatible with Ubuntu Gnome 46
-    ];
+    ]);
   };
 }

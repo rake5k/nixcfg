@@ -116,7 +116,7 @@ in
       };
 
       Install = {
-        WantedBy = [ "vdirsyncer-oneshot.timer" ];
+        WantedBy = [ "default.target" ];
       };
     };
 

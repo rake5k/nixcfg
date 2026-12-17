@@ -36,12 +36,6 @@
   # File manager
   rr = "yazi";
 
-  # Calendar shortcuts
-  cal = "khal -v ERROR calendar 2>/dev/null";
-  yesterday = "cal yesterday 24h --format '{start-end-time-style} {title}'";
-  today = "cal today 24h --format '{start-end-time-style} {title}'";
-  tomorrow = "cal tomorrow 24h --format '{start-end-time-style} {title}'";
-
   # Java REPL
   jshell = "nix shell nixpkgs#openjdk --command jshell";
   visualvm = "visualvm --cp:a ~/jmx/jmxremote_optional.jar";
