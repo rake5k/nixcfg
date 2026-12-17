@@ -18,11 +18,9 @@ let
   inherit (pkgs.stdenv.hostPlatform) isLinux;
   inherit (config.custom.roles.homeage) secretsSourcePath;
 
-  # Secret and collection names are kept from the retired vdirsyncer setup
-  # to avoid re-encrypting them in the secrets repo.
-  caldavSecretUrl = "vdirsyncer-nextcloud-url";
-  caldavSecretUsername = "vdirsyncer-nextcloud-username";
-  caldavSecretPassword = "vdirsyncer-nextcloud-password";
+  caldavSecretUrl = "nextcloud-caldav-url";
+  caldavSecretUsername = "nextcloud-caldav-username";
+  caldavSecretPassword = "nextcloud-caldav-password";
   caldavSecrets = [
     caldavSecretUrl
     caldavSecretUsername
@@ -36,7 +34,7 @@ let
     && builtins.pathExists "${secretsSourcePath}/${caldavSecretUsername}.age"
     && builtins.pathExists "${secretsSourcePath}/${caldavSecretPassword}.age";
 
-  # vdirsyncer's "collections" list, one CalDAV collection each.
+  # One CalDAV collection each, below the URL path.
   caldavCalendars = [
     "personal"
     "family"

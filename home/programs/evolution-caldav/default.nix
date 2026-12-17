@@ -104,21 +104,21 @@ in
       type = types.str;
       default = "";
       description = "Homeage secret name holding the CalDAV base URL.";
-      example = "vdirsyncer-nextcloud-url";
+      example = "nextcloud-caldav-url";
     };
 
     usernameSecret = mkOption {
       type = types.str;
       default = "";
       description = "Homeage secret name holding the CalDAV username.";
-      example = "vdirsyncer-nextcloud-username";
+      example = "nextcloud-caldav-username";
     };
 
     passwordSecret = mkOption {
       type = types.str;
       default = "";
       description = "Homeage secret name holding the CalDAV password or app token.";
-      example = "vdirsyncer-nextcloud-password";
+      example = "nextcloud-caldav-password";
     };
 
     calendars = mkOption {
