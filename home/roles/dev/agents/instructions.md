@@ -44,6 +44,9 @@
 
 `/wiki` maintains my knowledge base (L2) at the `wiki_path` in its `llm-wiki.yml`.
 
+- The wiki root lives outside any project tree. Get it from the `Wiki root:` line in the `/wiki`
+  command's own definition — never glob or find for `llm-wiki.yml`, and never assume the wiki sits
+  next to the repos.
 - Before a web search or repo-wide grep about my projects, business processes, decisions or infra,
   check the page names and routing lines injected at session start. One covers the question ->
   answer via `/wiki query <question>` (reads the hub index and at most 3 pages, logs the hit) before
