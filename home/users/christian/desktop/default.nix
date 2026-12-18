@@ -16,42 +16,6 @@ let
     optionals
     ;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
-  inherit (config.custom.roles.homeage) secretsSourcePath;
-
-  caldavSecretUrl = "nextcloud-caldav-url";
-  caldavSecretUsername = "nextcloud-caldav-username";
-  caldavSecretPassword = "nextcloud-caldav-password";
-  caldavSecrets = [
-    caldavSecretUrl
-    caldavSecretUsername
-    caldavSecretPassword
-  ];
-
-  # Only users holding the encrypted files get the account: a homeage entry
-  # without its .age file fails activation.
-  hasCaldavSecrets =
-    builtins.pathExists "${secretsSourcePath}/${caldavSecretUrl}.age"
-    && builtins.pathExists "${secretsSourcePath}/${caldavSecretUsername}.age"
-    && builtins.pathExists "${secretsSourcePath}/${caldavSecretPassword}.age";
-
-  # One CalDAV collection each, below the URL path.
-  caldavCalendars = [
-    "personal"
-    "family"
-    "contact_birthdays"
-  ];
-
-  caldavAccount =
-    if hasCaldavSecrets then
-      {
-        enable = true;
-        calendars = caldavCalendars;
-        urlSecret = caldavSecretUrl;
-        usernameSecret = caldavSecretUsername;
-        passwordSecret = caldavSecretPassword;
-      }
-    else
-      { };
 
 in
 
@@ -63,20 +27,14 @@ in
   };
 
   config = mkIf cfg.enable {
-    custom = {
-      programs.evolution-caldav = caldavAccount;
-
-      roles = {
-        homeage.secrets = if hasCaldavSecrets then caldavSecrets else [ ];
-
-        desktop = {
-          gtk.enable = isLinux;
-          passwordManager.enable = isLinux;
-          terminal.enable = true;
-          wiki.enable = true;
-        };
-        multimedia.video.mpv.enable = true;
+    custom.roles = {
+      desktop = {
+        gtk.enable = isLinux;
+        passwordManager.enable = isLinux;
+        terminal.enable = true;
+        wiki.enable = true;
       };
+      multimedia.video.mpv.enable = true;
     };
 
     home.packages =

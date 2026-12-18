@@ -108,8 +108,8 @@ in
 
       "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom3" = {
         binding = "<Control><Super>k";
-        # Absolute path: the distribution's gnome-calendar predates the
-        # Evolution Data Server CalDAV sync backend (GNOME Calendar 50+)
+        # Absolute path: the distribution's gnome-calendar comes first on PATH and
+        # would be launched instead of the nixpkgs one the desktop role installs
         command = "${pkgs.gnome-calendar}/bin/gnome-calendar";
         name = "calendar";
       };

@@ -69,8 +69,8 @@ in
       custom.roles.desktop.wayland.enable = mkDefault (!config.custom.roles.desktop.xserver.enable);
 
       home.packages = with pkgs; [
-        # The calendar app for GNOME, Cinnamon and niri hosts alike; CalDAV
-        # sync needs GNOME Calendar >= 50, so the distro's is not enough.
+        # The calendar app for GNOME, Cinnamon and niri hosts alike; nixpkgs keeps
+        # every host on one version instead of the distribution's older one.
         gnome-calendar
         kooha
         seahorse
