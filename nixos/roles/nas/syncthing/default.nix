@@ -60,6 +60,9 @@ in
             antares = {
               id = "BFLX7H6-4QQFQ7B-UNDSAAV-WW3E5RL-KK35XEJ-4EJCQ5V-46YEFEJ-T3QO3AJ";
             };
+            batocera = {
+              id = "XUGTNP2-MX4GBSM-E3WC6LQ-U56MH5N-YSRENT5-4EJFXTD-PN3GRDP-4HOMJQA";
+            };
             malmok = {
               addresses = [ "tcp://10.0.10.2:22000" ];
               id = "JJXAPCO-MOJLFVL-3YHBIXK-YUGQWXF-SWEGZTH-7DW2XAS-GDSQ3KC-RUQVBAB";
@@ -83,6 +86,14 @@ in
           };
 
           folders = {
+            Batocera = {
+              enable = true;
+              devices = [
+                config.services.syncthing.settings.devices.batocera.name
+              ];
+              id = "piyww-5jav7";
+              path = "/data/syncthing/Batocera";
+            };
             FreeTube = {
               enable = true;
               devices = [
