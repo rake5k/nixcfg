@@ -118,9 +118,11 @@ The following rules are enforced by `treefmt`, and are expected to be followed b
 
 Dependabot (`.github/dependabot.yml`) opens weekly pull requests updating the flake inputs.
 `.github/workflows/dependabot.yml` gates them: `nix flake check` plus `nix build --dry-run` of the
-demo configurations must pass before the PR is approved and merged. The gate logic lives in
-`rake5k/flake-commons/.github/workflows/dependabot-auto-merge.yml`; a push to `main` re-runs it, so
-input bumps that only break each other are still reported.
+demo configurations must pass before the PR is approved and queued for auto-merge. The gate logic
+lives in `rake5k/flake-commons/.github/workflows/dependabot-auto-merge.yml`; a push to `main`
+re-runs it, so input bumps that only break each other are still reported. The merge itself is done
+by GitHub's auto-merge: enable it in the repository settings and allow it in the `main` ruleset, as
+the Actions integration cannot merge into a protected branch itself.
 
 No hosted CI builds anything else. Run `nix flake check` locally before pushing.
 
