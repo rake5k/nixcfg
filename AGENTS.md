@@ -116,9 +116,13 @@ The following rules are enforced by `treefmt`, and are expected to be followed b
 
 ## CI Workflow
 
-No hosted CI builds the flake outputs. Run `nix flake check` locally before pushing.
-
 Dependabot (`.github/dependabot.yml`) opens weekly pull requests updating the flake inputs.
+`.github/workflows/dependabot.yml` gates them: `nix flake check` plus `nix build --dry-run` of the
+demo configurations must pass before the PR is approved and merged. The gate logic lives in
+`rake5k/flake-commons/.github/workflows/dependabot-auto-merge.yml`; a push to `main` re-runs it, so
+input bumps that only break each other are still reported.
+
+No hosted CI builds anything else. Run `nix flake check` locally before pushing.
 
 ## Editing Conventions
 
@@ -187,6 +191,7 @@ enable it with `custom.roles.myrole.enable = true;`.
 | Add a package not in nixpkgs                                          | `pkgs/<name>/`                                                                           |
 | Add a shared helper / option type                                     | `lib/customLib.nix`                                                                      |
 | Wire a new flake input                                                | `flake.nix` inputs + (if it ships a module) `lib/default.nix` or `lib/builders/modules/` |
+| Gate or auto-merge Dependabot PRs                                     | `.github/workflows/dependabot.yml` calls `rake5k/flake-commons`                          |
 
 `hosts/` is grouped by configuration type: `hosts/nixos/`, `hosts/macos/`, `hosts/nix-on-droid/`,
 `hosts/non-nixos/`. Downstream flavor flakes target a single OS type and use a flat `hosts/<host>/`

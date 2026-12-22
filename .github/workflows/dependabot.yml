@@ -1,0 +1,38 @@
+---
+name: "Dependabot"
+
+on:  # yamllint disable-line rule:truthy
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: "read"
+  pull-requests: "write"
+
+jobs:
+  dependabot:
+    if: "${{ github.event_name == 'push' ||
+      (github.actor == 'dependabot[bot]' && github.repository == 'rake5k/nixcfg') }}"
+    uses: "rake5k/flake-commons/.github/workflows/dependabot-auto-merge.yml@main"
+    with:
+      # Inputs whose bump can rename or drop an attribute the configs rely on get
+      # evaluated against every demo configuration; the rest only need the checks.
+      gate-map: |
+        nixpkgs=eval
+        nixpkgs-unstable=eval
+        home-manager=eval
+        darwin=eval
+        nix-on-droid=eval
+        agenix=eval
+        flake-commons=eval
+        treefmt-nix=check
+        systems=check
+        flake-utils=check
+        flake-compat=check
+        nur=check
+      eval-targets: >-
+        .#packages.x86_64-linux.nixos
+        .#packages.x86_64-linux.non-nixos-demo
+        .#packages.aarch64-darwin.default
+      merge-method: "rebase"
