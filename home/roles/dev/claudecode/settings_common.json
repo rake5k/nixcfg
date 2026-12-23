@@ -113,7 +113,6 @@
       "Read(~/.ssh)"
     ],
     "ask": [
-      "Bash(curl:*)",
       "Bash(git push *)",
       "Bash(glab api * --method POST *)",
       "Bash(glab api * -F *)",
