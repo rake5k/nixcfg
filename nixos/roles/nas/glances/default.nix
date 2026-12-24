@@ -41,6 +41,10 @@ in
       fs = {
         hide = "/etc/.*,/var/.*,/nix.*,/persist,/snapshots,/data/.*";
       };
+      # Glances rejects Host headers outside this allowlist with HTTP 400 (CVE-2026-32632); Traefik forwards the public Host.
+      outputs = {
+        webui_allowed_hosts = "${cfg.host},localhost,127.0.0.1";
+      };
     };
 
     custom.roles.nas.dashboard.services = [
