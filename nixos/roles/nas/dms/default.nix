@@ -14,6 +14,7 @@ let
   localUrl = "http://localhost:${toString config.services.paperless.port}";
   remoteUrl = "https://dms.local.harke.ch/";
 
+  dashboardCfg = config.custom.roles.nas.dashboard;
   paperlessNgxKeySecret = "dashboard-paperless-ngx-key";
 
 in
@@ -46,9 +47,7 @@ in
         ];
       };
       roles.nas.dashboard = {
-        environment = "HOMEPAGE_FILE_PAPERLESS_NGX_KEY=${
-          config.age.secrets."${paperlessNgxKeySecret}".path
-        }";
+        environment = "HOMEPAGE_FILE_PAPERLESS_NGX_KEY=${dashboardCfg.trimmedSecretsPath}/${paperlessNgxKeySecret}";
         secrets = [ paperlessNgxKeySecret ];
         services = [
           {

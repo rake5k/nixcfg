@@ -24,6 +24,7 @@ let
   plexRemoteUrl = "https://${cfg.plexHost}";
   threadfinRemoteUrl = "https://${cfg.threadfinHost}/web";
 
+  dashboardCfg = config.custom.roles.nas.dashboard;
   plexApiKeySecret = "dashboard-plex-api-key";
 
 in
@@ -59,7 +60,7 @@ in
           "${config.services.plex.dataDir}/Plex Media Server/Cache"
         ];
         nas.dashboard = {
-          environment = "HOMEPAGE_FILE_PLEX_API_KEY=${config.age.secrets."${plexApiKeySecret}".path}";
+          environment = "HOMEPAGE_FILE_PLEX_API_KEY=${dashboardCfg.trimmedSecretsPath}/${plexApiKeySecret}";
           secrets = [ plexApiKeySecret ];
           services = [
             {

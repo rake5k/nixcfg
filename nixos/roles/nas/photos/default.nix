@@ -19,6 +19,7 @@ let
   localUrl = "http://localhost:${toString config.services.immich.port}";
   remoteUrl = "https://${cfg.host}";
 
+  dashboardCfg = config.custom.roles.nas.dashboard;
   apiKeySecret = "dashboard-immich-api-key";
   oauthClientSecret = "immich-oauth-client-secret";
 
@@ -55,7 +56,7 @@ in
         ];
       };
       roles.nas.dashboard = {
-        environment = "HOMEPAGE_FILE_IMMICH_API_KEY=${config.age.secrets."${apiKeySecret}".path}";
+        environment = "HOMEPAGE_FILE_IMMICH_API_KEY=${dashboardCfg.trimmedSecretsPath}/${apiKeySecret}";
         secrets = [ apiKeySecret ];
         services = [
           {
