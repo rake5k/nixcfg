@@ -248,7 +248,7 @@ in
 
             .module {
               margin-left: 12px;
-              padding: 3px 12px;
+              padding: 3px 12px 3px 9px;
               border-radius: 0 0 3px 3px;
               transition: none;
               background: @base00;
@@ -262,9 +262,9 @@ in
               transition: none;
               color: @base03;
               background: transparent;
-              border-radius: 0px;
+              border-radius: 0;
               border-bottom: 3px solid transparent;
-              padding: 2px 6px;
+              padding: 2px 0 2px 9px;
             }
 
             .module button.occupied {
