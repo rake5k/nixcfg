@@ -36,8 +36,25 @@ let
     fi
   '';
 
+  # SIGRTMIN+8 makes waybar redraw this module (its `signal` option is an offset
+  # from SIGRTMIN). waybar spawns `on-click`, so it is an ancestor of this script;
+  # the process is named after the unit wrapper (`.waybar-wrapped`), so pkill's
+  # `-x waybar` finds nothing. The EXIT trap also refreshes after a failed state
+  # change, and a missing waybar reaches waybar's journal instead of being swallowed.
   caffeineToggle = pkgs.writeShellScript "caffeine-toggle" ''
     set -euo pipefail
+    notify() {
+      local pid=$$ comm f chain=""
+      while (( pid > 1 )); do
+        comm="$(<"/proc/$pid/comm")" || return
+        chain+="''${chain:+ }''${comm}"
+        [[ $comm == *waybar* ]] && { kill -RTMIN+8 "$pid"; return; }
+        read -r -a f < "/proc/$pid/stat" || return
+        pid="''${f[3]}"            # ppid: comm is parenthesised, may hold spaces
+      done
+      echo "caffeine: no waybar ancestor (ancestors: ''${chain})" >&2
+    }
+    trap notify EXIT
     if systemctl --user --quiet is-active caffeine.service; then
       systemctl --user stop caffeine.service
     else
@@ -47,7 +64,6 @@ let
         --what=idle:sleep:handle-lid-switch --who=caffeine \
         --why="Caffeine toggled in waybar" ${pkgs.wlinhibit}/bin/wlinhibit
     fi
-    pkill -RTMIN+8 -x waybar || true
   '';
 
 in
@@ -224,6 +240,9 @@ in
               return-type = "json";
               interval = 60;
               signal = 8;
+              # waybar re-runs `exec` on click while `on-click` is still toggling
+              # the unit, so that read is stale and the icon flips wrong.
+              exec-on-event = false;
               on-click = "${caffeineToggle}";
             };
 
