@@ -5,11 +5,11 @@
   ...
 }:
 
-with lib;
-
 let
 
   cfg = config.custom.roles.multimedia.music;
+
+  inherit (lib) mkEnableOption mkIf;
 
 in
 
@@ -23,11 +23,8 @@ in
   config = mkIf cfg.enable {
     home = {
       packages = with pkgs; [
-        easyeffects
         spotifywm
       ];
     };
-
-    services.easyeffects.enable = true;
   };
 }
